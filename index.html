@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NCC Cadet Management</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .hidden { display: none; }
+    label { display: block; margin-top: 10px; }
+    input, textarea, select { width: 100%; padding: 6px; margin-top: 4px; }
+    button { margin-top: 10px; padding: 8px 12px; cursor: pointer; }
+    .error { color: red; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background-color: #f2f2f2; }
+    .btn { margin-right: 5px; }
+    .navbar { background: #025; color: #fff; padding: 14px 18px; margin-bottom: 18px; }
+    .navbar span, .navbar button { color: #fff; font-weight: bold; }
+    .navbar-menu button { margin-right: 12px; background: #027; color: #fff; border: none; border-radius: 4px; }
+    .navbar-menu button.active { background: #04b; }
+    .dashboard-cards { display: flex; gap: 24px; margin-top: 24px; }
+    .dashboard-card { background:#f2f8ff; padding:24px; border-radius:7px; min-width:160px; box-shadow:0 2px 10px rgba(0,0,0,0.06); }
+    .dashboard-card h3 { margin: 0 0 4px 0; }
+    @media print { .no-print { display: none; } }
+    @media(max-width:650px){
+      .dashboard-cards { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+<h1>NCC Cadet Management</h1>
+<!-- Navigation Bar after Login -->
+<div id="navbar" class="navbar hidden no-print">
+  <span id="welcome"></span>
+  <span class="navbar-menu">
+    <button id="dashboardMenuBtn" type="button">Dashboard</button>
+    <button id="formMenuBtn" class="hidden" type="button">My Form</button>
+    <button id="anoCadetMenuBtn" class="hidden" type="button">Cadet List</button>
+    <button id="anoDetailsMenuBtn" class="hidden" type="button">ANO Achievements</button>
+  </span>
+  <button onclick="logout()" style="float:right;background:#b22;border:none;border-radius:4px;">Logout</button>
+</div>
+
+<section id="authSection">
+  <div id="authForms">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <label>Email: <input type="email" name="email" required /></label>
+      <label>Password: <input type="password" name="password" required /></label>
+      <button type="submit">Login</button>
+    </form>
+    <p>or <a href="#" onclick="showRegister(); return false;">Register</a></p>
+    <form id="registerForm" class="hidden">
+      <h2>Register</h2>
+      <label>Name: <input type="text" name="name" required /></label>
+      <label>Email: <input type="email" name="email" required /></label>
+      <label>Password: <input type="password" name="password" required /></label>
+      <label>
+        Role:
+        <select name="role" id="role" required onchange="onRoleChange()">
+          <option value="" disabled selected>Select role</option>
+          <option value="student">Student</option>
+          <option value="ano">ANO</option>
+        </select>
+      </label>
+      <label id="collegeLabel" class="hidden">College: <input type="text" name="college" /></label>
+      <button type="submit">Register</button>
+      <p><a href="#" onclick="showLogin(); return false;">Back to login</a></p>
+    </form>
+    <div id="authError" class="error"></div>
+  </div>
+</section>
+
+<section id="appSection" class="hidden">
+  <div id="anoInfoSection" class="hidden"></div>
+
+  <!-- DASHBOARD SECTION ADDED -->
+  <div id="dashboardSection">
+    <h2>Dashboard</h2>
+    <div class="dashboard-cards">
+      <div class="dashboard-card">
+        <h3>Total Cadets</h3>
+        <span id="dashboardTotalCadets">--</span>
+      </div>
+      <div class="dashboard-card">
+        <h3>Total ANOs</h3>
+        <span id="dashboardTotalAnos">--</span>
+      </div>
+      <div class="dashboard-card">
+        <h3>B Certificate Cadets</h3>
+        <span id="dashboardBCadets">--</span>
+      </div>
+      <div class="dashboard-card">
+        <h3>C Certificate Cadets</h3>
+        <span id="dashboardCCadets">--</span>
+      </div>
+    </div>
+  </div>
+  <!-- END DASHBOARD SECTION -->
+
+  <!-- Student/Cadet form: shown only for students -->
+  <div id="cadetFormSection" class="hidden">
+    <h2 id="formTitle"></h2>
+    <form id="cadetForm">
+      <input type="hidden" name="id" />
+      <label>Name:<input type="text" name="name" required /></label>
+      <label>College:<input type="text" name="college" required /></label>
+      <label>ANO:<input type="text" name="ano" required /></label>
+      <label>Email:<input type="email" name="email" required /></label>
+      <label>Phone:<input type="text" name="phone" required /></label>
+      <label>Year of Study:<input type="text" name="year_of_study" required /></label>
+      <label>Semester:<input type="text" name="semester" required /></label>
+      <label>Address:<textarea name="address" required></textarea></label>
+      <label>Father's Name:<input type="text" name="father_name" required /></label>
+      <label>Mother's Name:<input type="text" name="mother_name" required /></label>
+      <label>Regimental Number:<input type="text" name="regimental_no" required /></label>
+      <label>College Roll Number:<input type="text" name="college_roll_no" required /></label>
+      <label>Certificate:<input type="text" name="certificate" required /></label>
+      <label>Total Camps:<input type="number" name="total_camps" required /></label>
+      <label>National Camps:<input type="number" name="national_camps" required /></label>
+      <label>Normal Camps:<input type="number" name="normal_camps" required /></label>
+      <label>Hobbies:<input type="text" name="hobbies" /></label>
+      <p>Sports Played (up to 5):</p>
+      <label>Sport 1:<input type="text" name="sports1" /></label>
+      <label>Sport 2:<input type="text" name="sports2" /></label>
+      <label>Sport 3:<input type="text" name="sports3" /></label>
+      <label>Sport 4:<input type="text" name="sports4" /></label>
+      <label>Sport 5:<input type="text" name="sports5" /></label>
+      <button type="submit">Save Cadet</button>
+      <button type="button" id="printMyCadet" class="btn" style="background:#4a9;">Print My Data</button>
+    </form>
+  </div>
+
+  <!-- ANO view: cadet table with print -->
+  <div id="anoSection" class="hidden">
+    <button class="btn" type="button" id="printAllCadetsBtn">Print All Cadets Grouped by B/C Certificate</button>
+    <h2>Cadets List (Your College)</h2>
+    <table id="cadetTable">
+      <thead>
+        <tr>
+          <th>Name</th><th>College</th><th>ANO</th><th>Email</th><th>Phone</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- ANO self-edit section -->
+  <div id="anoDetailsSection" class="hidden">
+    <h2>Edit Your ANO Achievements</h2>
+    <form id="anoDetailsForm">
+      <label>Name: <input name="name" type="text" id="anoName" disabled></label>
+      <label>College: <input name="college" type="text" id="anoCollege" disabled></label>
+      <label>Rank: <input name="rank" type="text"></label>
+      <label>Achievements: <textarea name="achievements"></textarea></label>
+      <button type="submit">Save</button>
+    </form>
+  </div>
+</section>
+
+<script>
+function safe(val) {
+  return (val == null ? "" : (val+"").replace(/[<>&]/g, s=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[s])));
+}
+let USER = null, LAST_CADET_LIST = [];
+const tableBody = document.querySelector('#cadetTable tbody');
+const cadetForm = document.getElementById('cadetForm');
+const printAllCadetsBtn = document.getElementById('printAllCadetsBtn');
+const printMyCadetBtn = document.getElementById('printMyCadet');
+
+// --- Navigation Button References ---
+const dashboardMenuBtn = document.getElementById('dashboardMenuBtn');
+const formMenuBtn = document.getElementById('formMenuBtn');
+const anoCadetMenuBtn = document.getElementById('anoCadetMenuBtn');
+const anoDetailsMenuBtn = document.getElementById('anoDetailsMenuBtn');
+
+// --- Section References ---
+const dashboardSection = document.getElementById('dashboardSection');
+const cadetFormSection = document.getElementById('cadetFormSection');
+const anoSection = document.getElementById('anoSection');
+const anoDetailsSection = document.getElementById('anoDetailsSection');
+
+// --- Navigation Logic ---
+function showSection(sectionName) {
+  dashboardSection.classList.add('hidden');
+  cadetFormSection.classList.add('hidden');
+  anoSection.classList.add('hidden');
+  anoDetailsSection.classList.add('hidden');
+
+  // Remove 'active' class from all nav buttons
+  dashboardMenuBtn.classList.remove('active');
+  formMenuBtn.classList.remove('active');
+  anoCadetMenuBtn.classList.remove('active');
+  anoDetailsMenuBtn.classList.remove('active');
+
+  if(sectionName === "dashboard") {
+    dashboardSection.classList.remove('hidden');
+    dashboardMenuBtn.classList.add('active');
+    loadDashboardStats();
+  }
+  if(sectionName === "cadetForm") {
+    cadetFormSection.classList.remove('hidden');
+    formMenuBtn.classList.add('active');
+    loadStudentCadet();
+    loadStudentAnoInfo();
+  }
+  if(sectionName === "anoCadets") {
+    anoSection.classList.remove('hidden');
+    anoCadetMenuBtn.classList.add('active');
+    loadAnoCadets();
+  }
+  if(sectionName === "anoDetails") {
+    anoDetailsSection.classList.remove('hidden');
+    anoDetailsMenuBtn.classList.add('active');
+    loadAnoDetailsForm();
+  }
+}
+
+// --- Navigation Button Events ---
+dashboardMenuBtn.onclick = ()=>showSection("dashboard");
+if(formMenuBtn) formMenuBtn.onclick = ()=>showSection("cadetForm");
+if(anoCadetMenuBtn) anoCadetMenuBtn.onclick = ()=>showSection("anoCadets");
+if(anoDetailsMenuBtn) anoDetailsMenuBtn.onclick = ()=>showSection("anoDetails");
+
+// --- Show/hide nav buttons based on role when logged in ---
+function navSetupForRole(role) {
+  // Always show dashboard
+  dashboardMenuBtn.classList.remove('hidden');
+  // Show other tabs per role
+  if(role == "student") {
+    formMenuBtn.classList.remove('hidden');
+    anoCadetMenuBtn.classList.add('hidden');
+    anoDetailsMenuBtn.classList.add('hidden');
+  } else if(role == "ano") {
+    formMenuBtn.classList.add('hidden');
+    anoCadetMenuBtn.classList.remove('hidden');
+    anoDetailsMenuBtn.classList.remove('hidden');
+  }
+}
+
+/* -- Login, Registration, Logout, Auth logic below unchanged -- */
+function showLogin() {
+  document.getElementById('loginForm').classList.remove('hidden');
+  document.getElementById('registerForm').classList.add('hidden');
+  document.getElementById('authError').textContent = '';
+}
+function showRegister() {
+  document.getElementById('loginForm').classList.add('hidden');
+  document.getElementById('registerForm').classList.remove('hidden');
+  document.getElementById('authError').textContent = '';
+}
+function onRoleChange() {
+  const role = document.getElementById('role').value;
+  document.getElementById('collegeLabel').classList.toggle('hidden', !role);
+}
+document.addEventListener('DOMContentLoaded', async ()=>{
+  let me = await fetch('/me',{credentials:'include'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  if(me) showApp(me);
+  else showLogin();
+});
+document.getElementById('loginForm').onsubmit = async function(e){
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(this));
+  let res = await fetch('/login', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(fd),
+    credentials: 'include'
+  });
+  let data = await res.json();
+  if(res.ok) location.reload();
+  else document.getElementById('authError').textContent = data.error || "Login failed";
+}
+document.getElementById('registerForm').onsubmit = async function(e){
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(this));
+  let res = await fetch('/register', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(fd),
+    credentials: 'include'
+  });
+  let data = await res.json();
+  if(res.ok) { alert("Registered! Now you can log in."); showLogin(); }
+  else document.getElementById('authError').textContent = data.error || "Registration failed";
+}
+async function logout() {
+  await fetch('/logout', {method:'POST', credentials:'include'});
+  location.reload();
+}
+
+// --- Modified showApp to display Dashboard and Top Nav ---
+function showApp(me) {
+  USER = me;
+  document.getElementById('authSection').classList.add('hidden');
+  document.getElementById('appSection').classList.remove('hidden');
+  document.getElementById('navbar').classList.remove('hidden');
+  welcome.textContent = `Welcome, ${USER.name} (${USER.role}${USER.college ? ', '+USER.college : ''})`;
+
+  navSetupForRole(USER.role);
+  // Default: Dashboard first
+  showSection("dashboard");
+}
+
+/* -- Data Loading/Printing Logic below mostly unchanged -- */
+async function loadDashboardStats() {
+  // Make calls to fetch all cadet and ano counts (simulate with values for demo).
+  // Replace these with real API endpoints as needed.
+  const cadetsRes = await fetch('/cadets', {credentials:'include'});
+  let cadets = cadetsRes.ok ? await cadetsRes.json() : [];
+  LAST_CADET_LIST = cadets;
+
+  const anosRes = await fetch('/anos', {credentials:'include'});
+  let anos = anosRes.ok ? await anosRes.json() : [];
+  
+  document.getElementById('dashboardTotalCadets').textContent = cadets.length;
+  document.getElementById('dashboardTotalAnos').textContent = anos.length || "--";
+
+  // Count B and C certificate cadets
+  const bc = cadets.reduce((acc, c) => {
+    let cert = (c.certificate||'').toUpperCase();
+    if(cert.includes('B')) acc.b++;
+    if(cert.includes('C')) acc.c++;
+    return acc;
+  }, {b:0, c:0});
+  document.getElementById('dashboardBCadets').textContent = bc.b;
+  document.getElementById('dashboardCCadets').textContent = bc.c;
+}
+
+// ... rest of your code (loadStudentCadet, etc) remains unchanged
+
+async function loadStudentCadet() {
+  let res = await fetch('/cadets', {credentials:'include'});
+  let cadets = res.ok ? await res.json() : [];
+  let c = cadets[0];
+  if(c) {
+    Object.entries(c).forEach(([k,v])=>{
+      if(cadetForm.elements[k]) cadetForm.elements[k].value = v || '';
+    });
+    cadetForm.elements.id.value = c.id;
+  } else cadetForm.reset();
+}
+async function loadStudentAnoInfo(){
+  let res = await fetch('/ano/mine', {credentials:'include'});
+  if(!res.ok) return;
+  let ano = await res.json();
+  anoInfoSection.classList.remove('hidden');
+  anoInfoSection.innerHTML = `<h2>Your College's ANO Info</h2>
+  <p><b>Name:</b> ${ano.name||''}</p>
+  <p><b>Rank:</b> ${ano.rank||'-'}</p>
+  <p><b>Achievements:</b> ${ano.achievements||'-'}</p>`;
+}
+async function loadAnoInfo(){
+  let res = await fetch('/ano/me', {credentials:'include'});
+  if(!res.ok) return;
+  let ano = await res.json();
+  anoInfoSection.classList.remove('hidden');
+  anoInfoSection.innerHTML = `<h2>Your ANO Info</h2>
+  <p><b>Name:</b> ${ano.name||''}</p>
+  <p><b>Rank:</b> ${ano.rank||'-'}</p>
+  <p><b>Achievements:</b> ${ano.achievements||'-'}</p>`;
+}
+async function loadAnoCadets() {
+  let res = await fetch('/cadets', {credentials:'include'});
+  let cadets = res.ok ? await res.json() : [];
+  LAST_CADET_LIST = cadets;
+  tableBody.innerHTML = '';
+  cadets.forEach((cadet, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${safe(cadet.name)}</td>
+      <td>${safe(cadet.college)}</td>
+      <td>${safe(cadet.ano)}</td>
+      <td>${safe(cadet.email)}</td>
+      <td>${safe(cadet.phone)}</td>
+      <td>
+        <button type="button" class="view-btn" data-idx="${idx}">View</button>
+      </td>
+    `;
+    tableBody.appendChild(tr);
+  });
+  document.querySelectorAll('.view-btn').forEach(btn=>{
+    btn.onclick = function() {
+      const cadet = LAST_CADET_LIST[+this.getAttribute('data-idx')];
+      viewCadet(cadet);
+    }
+  });
+}
+function viewCadet(cadet) {
+  alert(
+    'Name: ' + (cadet.name||'') + '\n' +
+    'College: ' + (cadet.college||'') + '\n' +
+    'ANO: ' + (cadet.ano||'') + '\n' +
+    'Email: ' + (cadet.email||'') + '\n' +
+    'Phone: ' + (cadet.phone||'') + '\n' +
+    'Year of Study: ' + (cadet.year_of_study||'') + '\n' +
+    'Semester: ' + (cadet.semester||'') + '\n' +
+    'Address: ' + (cadet.address||'') + '\n' +
+    "Father's Name: " + (cadet.father_name||'') + '\n' +
+    "Mother's Name: " + (cadet.mother_name||'') + '\n' +
+    'Regimental Number: ' + (cadet.regimental_no||'') + '\n' +
+    'College Roll Number: ' + (cadet.college_roll_no||'') + '\n' +
+    'Certificate: ' + (cadet.certificate||'') + '\n' +
+    'Total Camps: ' + (cadet.total_camps||'') + '\n' +
+    'National Camps: ' + (cadet.national_camps||'') + '\n' +
+    'Normal Camps: ' + (cadet.normal_camps||'') + '\n' +
+    'Hobbies: ' + (cadet.hobbies||'') + '\n' +
+    'Sports: ' + [cadet.sports1, cadet.sports2, cadet.sports3, cadet.sports4, cadet.sports5].filter(Boolean).join(', ')
+  );
+}
+
+
+// === PRINT FOR ANO ===
+if(printAllCadetsBtn) printAllCadetsBtn.onclick = function() {
+  // Group B and C certificates
+  const bCert = LAST_CADET_LIST.filter(cd => (cd.certificate||'').toUpperCase().includes('B'));
+  const cCert = LAST_CADET_LIST.filter(cd => (cd.certificate||'').toUpperCase().includes('C'));
+  const makeTable = group => group.map(cadet =>
+      `<tr>
+        <td>${safe(cadet.name)}</td>
+        <td>${safe(cadet.college)}</td>
+        <td>${safe(cadet.ano)}</td>
+        <td>${safe(cadet.certificate)}</td>
+        <td>${safe(cadet.email)}</td>
+      </tr>`
+    ).join('');
+  const win = window.open("", "_blank");
+  win.document.write(`
+    <html>
+    <head>
+      <title>Cadets By Certificate</title>
+      <style>
+        body { font-family: Arial; }
+        table { border-collapse: collapse; width: 100%; margin-bottom:36px;}
+        th, td { border: 1px solid #ccc; padding: 8px; }
+        th { background: #f2f2f2; }
+      </style>
+    </head>
+    <body>
+      <h2>B Certificate Cadets</h2>
+      <table><tr><th>Name</th><th>College</th><th>ANO</th><th>Certificate</th><th>Email</th></tr>
+        ${makeTable(bCert)}
+      </table>
+      <h2>C Certificate Cadets</h2>
+      <table><tr><th>Name</th><th>College</th><th>ANO</th><th>Certificate</th><th>Email</th></tr>
+        ${makeTable(cCert)}
+      </table>
+      <script>window.print();<\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+};
+
+
+// === PRINT FOR CADET ===
+if(printMyCadetBtn) printMyCadetBtn.onclick = async function() {
+  // Fetch own profile data again to be sure
+  let res = await fetch('/cadets', {credentials:'include'});
+  let cadets = res.ok ? await res.json() : [];
+  let c = cadets[0];
+  if(!c) return alert("No cadet record.");
+  // Display all info in a print-friendly way
+  const win = window.open("", "_blank");
+  win.document.write(`
+    <html>
+    <head>
+      <title>My Cadet Data</title>
+      <style>
+        body { font-family: Arial; }
+        td { padding:8px; }
+      </style>
+    </head>
+    <body>
+      <h2>My Cadet Data</h2>
+      <table>
+        <tr><td><b>Name</b></td><td>${safe(c.name)}</td></tr>
+        <tr><td><b>College</b></td><td>${safe(c.college)}</td></tr>
+        <tr><td><b>ANO</b></td><td>${safe(c.ano)}</td></tr>
+        <tr><td><b>Email</b></td><td>${safe(c.email)}</td></tr>
+        <tr><td><b>Phone</b></td><td>${safe(c.phone)}</td></tr>
+        <tr><td><b>Certificate</b></td><td>${safe(c.certificate)}</td></tr>
+        <tr><td><b>Year of Study</b></td><td>${safe(c.year_of_study)}</td></tr>
+        <tr><td><b>Semester</b></td><td>${safe(c.semester)}</td></tr>
+        <tr><td><b>Address</b></td><td>${safe(c.address)}</td></tr>
+        <tr><td><b>Father's Name</b></td><td>${safe(c.father_name)}</td></tr>
+        <tr><td><b>Mother's Name</b></td><td>${safe(c.mother_name)}</td></tr>
+        <tr><td><b>Regimental No</b></td><td>${safe(c.regimental_no)}</td></tr>
+        <tr><td><b>College Roll No</b></td><td>${safe(c.college_roll_no)}</td></tr>
+        <tr><td><b>Total Camps</b></td><td>${safe(c.total_camps)}</td></tr>
+        <tr><td><b>National Camps</b></td><td>${safe(c.national_camps)}</td></tr>
+        <tr><td><b>Normal Camps</b></td><td>${safe(c.normal_camps)}</td></tr>
+        <tr><td><b>Hobbies</b></td><td>${safe(c.hobbies)}</td></tr>
+        <tr><td><b>Sports</b></td><td>${safe([c.sports1,c.sports2,c.sports3,c.sports4,c.sports5].filter(Boolean).join(", "))}</td></tr>
+      </table>
+      <script>window.print();<\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+};
+
+async function loadAnoDetailsForm() {
+  document.getElementById('anoName').value = USER.name;
+  document.getElementById('anoCollege').value = USER.college || "";
+  let res = await fetch('/ano/me', {credentials:'include'});
+  if(!res.ok) return;
+  let ano = await res.json();
+  anoDetailsForm.rank.value = ano.rank||"";
+  anoDetailsForm.achievements.value = ano.achievements||"";
+}
+
+cadetForm.onsubmit = async function(e) {
+  e.preventDefault();
+  const formData = Object.fromEntries(new FormData(cadetForm));
+  const url = formData.id ? `/cadets/${formData.id}` : '/cadets';
+  const method = formData.id ? 'PUT' : 'POST';
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(formData),
+    credentials: 'include'
+  });
+  if (!res.ok) return alert('Error saving cadet');
+  alert(`Cadet ${formData.id ? 'updated' : 'added'} successfully`);
+  if(USER.role=='student') loadStudentCadet();
+};
+
+anoDetailsForm.onsubmit = async function(e){
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(this));
+  let res = await fetch('/ano/details', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(data),
+    credentials: 'include'
+  });
+  let out = await res.json();
+  alert(out.message || 'Saved');
+  loadAnoInfo();
+};
+</script>
+</body>
+</html>
